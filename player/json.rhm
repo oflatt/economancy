@@ -14,7 +14,7 @@ fun write(v, out :: Port.Output = Port.Output.current()):
     | { k: v, ... }: { k: convert(v), ... }
     | v: v
   rkt_json.#{write-json}(convert(v), out)
-  println("", out)
+  println("", ~out: out)
   out.flush()
 
 fun read(in :: Port.Input = Port.Input.current()):

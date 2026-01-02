@@ -118,7 +118,7 @@ fun advance_attacker(s :: State) :~ State:
                     skip_when dp.cards == []
                     let defender_card = dp.cards[defender_card_indexes[j]].card
                     skip_when !defender_card.attack_level
-                    defender_card.attack_level > attacker_card.defense_level)
+                    defender_card.attack_level!! > attacker_card.defense_level)
               | p with (cards = p.cards.delete(attacker_card_index))
               | p
           | p.cards == []:
@@ -133,7 +133,7 @@ fun advance_attacker(s :: State) :~ State:
                   p with (cards = [],
                           coins = 0,
                           buys = 0)
-              | attacker_card.attack_level > defender_card.defense_level:
+              | attacker_card.attack_level!! > defender_card.defense_level:
                   p with (cards = p.cards.delete(defender_card_index))
               | ~else:
                   p

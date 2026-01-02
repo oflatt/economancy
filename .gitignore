@@ -1,2 +1,4 @@
 docs
 compiled/
+*~
+.DS_Store
