@@ -48,7 +48,7 @@ class Attacking(attacker_index :: Int,
               attacker_card_index,
               players.map(fun (p): #false))
   export unrep
-  
+
 class Buy(buy_cards :: List.of(maybe(Card))):
   extends Phase
   override rep(): {

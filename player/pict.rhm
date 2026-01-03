@@ -92,8 +92,8 @@ fun shop_pict(vs :: ViewState) :~ Pict:
       | ~else: p
   table(recur loop (l :~ List = shop_piles):
           if l.length() <= 5
-          | [l ++ (for List (i: 0 .. 5-l.length()): (l[0] :~ pict.Pict).ghost())]
-          | [l.take_left(5)] ++ loop(l.drop_left(5)),
+          | [l ++ (for List (i: 0 .. 5-l.length()): (l[0] :~ pict.Pict).ghost().launder())]
+          | [l.take(5)] ++ loop(l.drop(5)),
         ~vsep: 20,
         ~hsep: 10)
 
@@ -120,8 +120,8 @@ fun player_buttons(vs :: ViewState, player_index, mode):
                card_index
                  && (if mode == #'attacking
                      | card_index != 0 // 0 means to stop attacking
-                         && possible_attacking_moves(vs.s, vs.s.players[player_index]).has_element(card_index)
-                     | possible_defending_moves(vs.s, vs.s.players[player_index]).has_element(card_index))
+                         && possible_attacking_moves(vs.s, vs.s.players[player_index]).contains(card_index)
+                     | possible_defending_moves(vs.s, vs.s.players[player_index]).contains(card_index))
                  && fun (): card_index,
                "End Attack",
                mode == #'attacking && fun (): 0, // 0 means "Pass"
@@ -130,7 +130,7 @@ fun player_buttons(vs :: ViewState, player_index, mode):
         let card_name = if vs.selected_shop_card | Card.name(vs.selected_shop_card) | ""
         values("Buy " +& card_name,
                vs.selected_shop_card
-                 && possible_buy_moves(vs.s, vs.s.players[player_index]).has_element(card_name)
+                 && possible_buy_moves(vs.s, vs.s.players[player_index]).contains(card_name)
                  && fun (): Card.name(vs.selected_shop_card),
                "Pass",
                fun (): "Pass",
