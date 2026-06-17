@@ -63,10 +63,10 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
           let new_vs = vs
           let mode = state_mode(vs.s, vs.player_index) 
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      p_v: view.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    p_v in view.players,
+                                                    i in 0..):
               let new_p_vs = p_vs with (clicking = #false)
               let new_p_vs:
                 cond
@@ -85,8 +85,8 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
                     new_p_vs
               let new_p_vs:
                 if (mode == #'attacking || mode == #'defending) && vs.player_index == i
-                | for values(new_p_vs :~ PlayerViewState = new_p_vs) (c: p_v.cards,
-                                                                      j: 0..):
+                | for fold(new_p_vs :~ PlayerViewState = new_p_vs) (c in p_v.cards,
+                                                                    j in 0..):
                     if is_hit(c)
                     | new_p_vs with (selected_card_index = (if new_p_vs.selected_card_index == j
                                                             | #false
@@ -94,14 +94,14 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
                     | new_p_vs
                 | new_p_vs
               let new_p_vs:
-                for values(new_p_vs :~ PlayerViewState = new_p_vs) (b_v: p_v.buttons):
+                for fold(new_p_vs :~ PlayerViewState = new_p_vs) (b_v in p_v.buttons):
                   if b_v.clicking && is_hit(b_v.pict)
                   | new_p_vs with (clicking = b_v.clicking)
                   | new_p_vs
               new_vs with (players = new_vs.players.set(i, new_p_vs))
           let new_vs:
             if mode == #'buy
-            | for values(new_vs :~ ViewState = new_vs) ((c, n): vs.s.shop):
+            | for fold(new_vs :~ ViewState = new_vs) ((c, n) in vs.s.shop):
                 let cp = card_picts[c]
                 if is_hit(cp)
                 | new_vs with (selected_shop_card = (if new_vs.selected_shop_card == c
@@ -113,11 +113,11 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
       | #'left_up:
           let new_vs = vs
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    i in 0..):
               let (new_p_vs, answer):
-                for values(new_p_vs :~ PlayerViewState = p_vs, answer = #false) (b_v: view.players[i].buttons):
+                for fold(new_p_vs :~ PlayerViewState = p_vs, answer = #false) (b_v in view.players[i].buttons):
                   if b_v.clicking == p_vs.clicking && is_hit(b_v.pict)
                   | values(new_p_vs with (clicking = #false),
                            [b_v.action()])
@@ -132,11 +132,11 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
       | #'motion:
           let new_vs = vs
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    i in 0..):
               let new_p_vs:
-                for values(new_p_vs :~ PlayerViewState = p_vs) (b_v: view.players[i].buttons):
+                for fold(new_p_vs :~ PlayerViewState = p_vs) (b_v in view.players[i].buttons):
                   cond
                   | !ev.is_dragging():
                       new_p_vs with (clicking = #false)

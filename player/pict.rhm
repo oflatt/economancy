@@ -75,7 +75,7 @@ fun highlight_card_pict(p, ~as_attacker = #false) :~ Pict:
 
 fun shop_pict(vs :: ViewState) :~ Pict:
   def shop_piles:
-    for List (c: all_cards):
+    for List (c in all_cards):
       skip_when !vs.s.shop.get(c, #false)
       let cp = card_picts[c]
       let cp:
@@ -92,7 +92,7 @@ fun shop_pict(vs :: ViewState) :~ Pict:
       | ~else: p
   table(recur loop (l :~ List = shop_piles):
           if l.length() <= 5
-          | [l ++ (for List (i: 0 .. 5-l.length()): (l[0] :~ pict.Pict).ghost().launder())]
+          | [l ++ (for List (i in 0 .. 5-l.length()): (l[0] :~ pict.Pict).ghost().launder())]
           | [l.take(5)] ++ loop(l.drop(5)),
         ~vsep: 20,
         ~hsep: 10)
@@ -165,8 +165,8 @@ fun player_view(vs :: ViewState, player_index) :~ PlayerView:
     | ~else:
         #false
   let cards:
-    for List (bc: p.cards,
-              i: 0..):
+    for List (bc in p.cards,
+              i in 0..):
       let cp = card_picts[bc.card]
       let cp :~ Pict:
         if player_vs.selected_card_index == i || attacking_card_index == i
@@ -247,8 +247,8 @@ fun state_mode(s :: State, player_index :: maybe(Int)):
 
 fun game_view(vs :: ViewState) :~ View:
   let [player :~ PlayerView, ...]:
-    for List (p: vs.s.players,
-              i: 0..):
+    for List (p in vs.s.players,
+              i in 0..):
       player_view(vs, i)
   let day_pict:
     text("Day " +& vs.s.day).colorize("firebrick").scale(2)

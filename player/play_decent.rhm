@@ -37,13 +37,13 @@ fun best_candidate_moves(s :: State, me :: Player, me_index :: Int) :~ List:
 
 fun defense_max_cost(s :: State, me :: Player, me_index :: Int):
   math.max(
-    & for List (p: s.players,
-                i: 0..):
+    & for List (p in s.players,
+                i in 0..):
       skip_when i == me_index
-      if (for any (a_bc: p.cards):
+      if (for any (a_bc in p.cards):
             skip_when !a_bc.card.attack_level                            
             skip_when a_bc.card.num_attacks < 1                            
-            for all (d_bc: me.cards):
+            for all (d_bc in me.cards):
               skip_when !d_bc.card.defense_level                            
               skip_when d_bc.card.num_defends < 1                            
               a_bc.card.attack_level!! > d_bc.card.defense_level!!
@@ -56,15 +56,15 @@ fun defense_max_cost(s :: State, me :: Player, me_index :: Int):
 fun filter_attack_candidates(s :: State, me :: Player, me_index :: Int,
                              candidates :~ List) :~ List:
   fun get_points(p :: Player):
-    for values(sum = 0) (bc: p.cards):
+    for fold(sum = 0) (bc in p.cards):
       sum + bc.card.points
   let max_opponent_points:
-    math.max(& for List (p: s.players,
-                         i: 0..):
+    math.max(& for List (p in s.players,
+                         i in 0..):
                skip_when i == me_index
                get_points(p))
   let points = get_points(me)
-  for List (candidate: candidates):
+  for List (candidate in candidates):
     let c_points = me.cards[candidate].card.points
     skip_when: c_points > 0 && points - c_points < max_opponent_points
     candidate

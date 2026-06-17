@@ -10,13 +10,13 @@ export:
   forfiet_index
 
 fun player_points(p :: Player) :: Int:
-  for values(points = 0) (bc: p.cards):
-    points + bc.card.points
+  for math.sum (bc in p.cards):
+    bc.card.points
 
 fun winner_index(s :: State) :: maybe(Int || matching(#'no_one)):
   let (alive, alive_index):
-    for values(alive = 0, alive_index = #false) (p: s.players,
-                                                 i: 0..):
+    for fold(alive = 0, alive_index = #false) (p in s.players,
+                                               i in 0..):
       if p.cards == []
       | values(alive, alive_index)
       | values(alive+1, i)
@@ -27,8 +27,8 @@ fun winner_index(s :: State) :: maybe(Int || matching(#'no_one)):
       #'no_one
   | ~else:
       let (winner, win_points):
-        for values(winner = #false, win_points = 0) (p: s.players,
-                                                     i: 0..):
+        for values(winner = #false, win_points = 0) (p in s.players,
+                                                     i in 0..):
           let points = player_points(p)
           cond
           | points > win_points:

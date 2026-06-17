@@ -17,8 +17,8 @@ fun attack_candidate_moves(s :: State, me :: Player, me_index :: Int) :~ List:
         // but maybe we can expect to take out multiple cards, or maybe
         // it won't cost all ours coins
         let cost = math.min(me.coins,
-                            math.max(& for List (p: s.players,
-                                                 i: 0..):
+                            math.max(& for List (p in s.players,
+                                                 i in 0..):
                                        skip_when i == me_index
                                        p.coins+1))
         // checking `candidates.length() > 1` is an approximation to being
@@ -53,7 +53,7 @@ fun attack_candidate_moves(s :: State, me :: Player, me_index :: Int) :~ List:
       []
 
 fun ghost_count(p :~ Player):
-  for values(sum = 0) (bc: p.cards):
+  for values(sum = 0) (bc in p.cards):
     if bc.card.name == "Ghost"
     | sum + 1
     | sum
@@ -61,16 +61,16 @@ fun ghost_count(p :~ Player):
 // keep only attack candidates that will sometimes win and not feint ever
 fun filter_attack_candidates(s :: State, me :: Player, me_index :: Int,
                              candidates :~ List) :~ List:
-  for List (candidate: candidates):
+  for List (candidate in candidates):
     skip_when candidate == 0
     let a_bc = me.cards[candidate]
     skip_when !a_bc.card.attack_level
     skip_when a_bc.uses >= a_bc.card.num_attacks
-    keep_when (for all (p: s.players,
-                        i: 0..):
+    keep_when (for all (p in s.players,
+                        i in 0..):
                  skip_when i == me_index
                  skip_when total_uses(p, Card.num_defends) < total_uses(me, Card.num_attacks)
-                 for all (d_bc: p.cards):
+                 for all (d_bc in p.cards):
                    skip_when !d_bc.card.defense_level                            
                    skip_when d_bc.card.num_defends <= d_bc.uses
                    a_bc.card.attack_level!! > d_bc.card.defense_level!!
@@ -78,7 +78,7 @@ fun filter_attack_candidates(s :: State, me :: Player, me_index :: Int,
     candidate
 
 fun total_uses(p :~ Player, card_num) :~ Int:
-  for values(sum = 0) (bc: p.cards):
+  for fold(sum = 0) (bc in p.cards):
     sum + card_num(bc.card)
 
 module main:

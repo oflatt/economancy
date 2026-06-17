@@ -35,18 +35,18 @@ fun add_investment(s :: State,
 fun apply_investments(s :: State) :~ State:
   match s.phase
   | Investing(investments):
-      s with (players = (for List (p: s.players,
-                                   investment: investments):
+      s with (players = (for List (p in s.players,
+                                   investment in investments):
                            p with (coins = p.coins - investment)))                       
 
 fun winning_investment(s :: State) :: maybe(Int):
   let investments = Investing.investments(s.phase)
-  unless (for all (investment: investments): investment)
+  unless (for all (investment in investments): investment)
   | game_error("not all players have invested")
   let max_investment = math.max(& investments)
   let winner:
-    for values(winner = #false) (investment: investments,
-                                 i: 0..):
+    for fold(winner = #false) (investment in investments,
+                               i in 0..):
       if investment == max_investment
       | if winner == #false
         | i
@@ -56,7 +56,7 @@ fun winning_investment(s :: State) :: maybe(Int):
 
 // This can be a bad idea, because a player can accumulate a lot of coins!
 fun possible_investing_moves(s :: State, p :: Player) :~ List.of(NonnegInt):
-  for List (i: 0..p.coins+1): i
+  for List (i in 0..p.coins+1): i
 
 fun is_possible_investing_move(s :: State, p :: Player, amt):
   amt is_a NonnegInt && amt <= p.coins

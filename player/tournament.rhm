@@ -13,9 +13,10 @@ fun drive_tournament(player_exes :: List.of(Path),
     json.write({ #'meta: "players", #'names: [to_string(player_exes[p_i]), ...] })
     let [g_i, ...] = [& 0..[p_i, ...].length()]
     let (wins, forfiets, draws):
-      for values(wins :~ Map = { g_i: 0, ... },
-                 forfiets :~ Map = { g_i: 0, ... },
-                 draws = 0) (i: 0..games):
+      for fold(wins :~ Map = { g_i: 0, ... },
+               forfiets :~ Map = { g_i: 0, ... },
+               draws = 0):
+        each i in 0..games
         game.drive_stdio_game(
           [player_exes[p_i], ...],
           ~simple: simple,
