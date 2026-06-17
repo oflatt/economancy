@@ -55,33 +55,27 @@ fun drive_tournament(player_exes :: List.of(Path),
   
 module main:
   import:
-    lib("racket/base.rkt") as rkt
-  recur loop (args = rkt.#{current-command-line-arguments}(),
-              ~simple: simple = #true,
-              ~games: games = 10,
-              ~max_days: max_days = 100,
-              ~timeout: timeout = 10.0):
-    match args
-    | Array("--help", exe, ...):
-        println("Provide player executable paths as arguments")
-        println("Flags:")
-        println("  --games <n>: number of games to play with each pair order")
-        println("  --base: play with all base-game cards")
-        println("  --max_days <n>: max days until a draw is declared")
-        println("  --timeout <n>: max seconds allowed for a player")
-    | Array("--base", exe, ...):
-        loop(Array(exe, ...), ~simple: #false)
-    | Array("--games", n, exe, ...):
-        loop(Array(exe, ...), ~games: String.to_int(n))
-    | Array("--max_days", n, exe, ...):
-        loop(Array(exe, ...), ~max_days: String.to_int(n))
-    | Array("--timeout", n, exe, ...):
-        loop(Array(exe, ...), ~timeout: String.to_number(n))    
-    | Array((s :: String) when s.length() > 0 && s[0] == "-"[0], _, ...):
-        error("bad flag: " ++ to_string(s, ~mode: #'expr))
-    | Array(exe, ...):
+    rhombus/cmdline
+  Function.pass(
+    cmdline.parse:
+      cmdline.flag "--games" (n :: String.to_int && Nat):
+        ~help: " number of games to play with each pair order"
+        ~init: { #'games: 10 }
+      cmdline.flag "--base":
+        ~help: "play with all base-game cards"
+      cmdline.flag "--max_days" (n :: String.to_int && Nat):
+        ~help: "max days until a draw is declared"
+        ~init: { #'max_days: 10 }
+      cmdline.flag "--timeout" (n :: String.to_number && NonnegReal):
+        ~help: "max seconds allowed for a player"
+        ~init: { #'timeout: 10.0 }
+      cmdline.args exe ...:
+        let len = [exe, ...].length()
+        unless len >= 2 && len <= 4
+        | error("given " +& len +& " players, need 2 to 4")
         drive_tournament([Path(exe), ...],
-                         ~simple: simple,
-                         ~games: games,
-                         ~max_days: max_days,
-                         ~timeout: timeout)
+                         ~simple: #'base !in cmdline.state,
+                         ~games: cmdline.state[#'games] || 10,
+                         ~max_days: cmdline.state[#'max_days],
+                         ~timeout: cmdline.state[#'timeout])
+  )

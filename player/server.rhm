@@ -34,7 +34,6 @@ fun note_error(exn :: Exn):
   log.error(exn.message)
 
 fun run_game(key, n):
-  log.error("RUN")
   let ch = Channel()
   thread:
     let (end_s, players):
@@ -57,7 +56,7 @@ fun run_game(key, n):
                     json.read(~in: c.i)
                     ~catch exn:
                       note_error(exn)
-                log.error(@str{key: @repr(move)})
+                log.error(@str{@key: @repr(move)})
                 match move
                 | [m, _, ...]:
                     values(m, players)

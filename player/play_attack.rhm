@@ -82,5 +82,8 @@ fun total_uses(p :~ Player, card_num) :~ Int:
     sum + card_num(bc.card)
 
 module main:
-  import: "play.rhm".play
+  import:
+    rhombus/cmdline
+    "play.rhm".play
+  cmdline.parse:«»
   play(attack_candidate_moves)
