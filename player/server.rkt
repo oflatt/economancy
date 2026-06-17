@@ -41,12 +41,12 @@
                    (define c (hash-ref players player-index #f))
                    (when c
                      (with-handlers ([exn:fail? note-error])
-                       (json:write map (connection-o c))))
+                       (json:write map #:out (connection-o c))))
                    (cond
                      [c
                       (define move
                         (with-handlers ([exn:fail? note-error])
-                          (json:read (connection-i c))))
+                          (json:read #:in (connection-i c))))
                       (log-error "~a: ~s" key move)
                       (cond
                         [(treelist? move)
@@ -60,7 +60,7 @@
             (define end-map (state_to_map end-s))
             (for ([c (in-hash-values players)])
               (define map (hash-set end-map 'player (connection-index c)))
-              (json:write map (connection-o c)))
+              (json:write map #:out (connection-o c)))
             (custodian-shutdown-all (current-custodian))))
   ch)
   
