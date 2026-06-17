@@ -1,11 +1,11 @@
 #lang rhombus/static
 import:
+  rhombus/cmdline
   rhombus/gui
   rhombus/draw
+  rhombus/network
+  rhombus/thread open
   pict
-  lib("pict/main.rkt") as rkt
-  lib("racket/base.rkt") as rkt_base
-  lib("racket/tcp.rkt") as rkt_tcp
   lib("racket/gui/base.rkt") as rkt_gui
   "state.rhm" open
   "income.rhm" open
@@ -18,20 +18,27 @@ let s = income(s)
 let s = start_investing(s)
 let content = gui.Obs(#false)
 let graphic = gui.Obs(#false)
-let server = "thistle.cs.utah.edu"
-let port = 5555
 
-match rkt_base.#{current-command-line-arguments}()
-| Array(): #void
-| Array(id, players, player_index):
-    let (i, o): rkt_tcp.#{tcp-connect}(server, port)
-    println(id, o)
-    println(players, o)
-    println(player_index, o)
-    Port.Output.flush(o)
-    Port.Input.current(i)
-    Port.Output.current(o)
-| bad: error("bad arguments " +& bad)
+match cmdline.current_command_line()
+| []: #void
+| ~else:
+    cmdline.parse:
+      cmdline.args (host,
+                    port :: String.to_int,
+                    id :: String.to_int && Nat,
+                    players :: String.to_int && PosInt,
+                    player_index :: String.to_int && Nat):
+        let (i, o) = network.TCP.connect(~host: host, ~port: port)
+        println(id, ~out: o)
+        println(players, ~out: o)
+        println(player_index, ~out: o)
+        o.flush()
+        Port.Input.current(i)
+        Port.Output.current(o)
+      cmdline.help:
+        ~top
+        " or plays via stdin and stdout if no arguments are provided"
+    #void
 
 fun render_to_size(vs :: ViewState, w, h):
   let view = game_view(vs)
@@ -45,8 +52,8 @@ fun render_to_size(vs :: ViewState, w, h):
 fun draw(dc :: draw.DC, content):
   when content
   | let draw.Size(w, h) = dc.size
-    let [view, p, dx, dy] = render_to_size(content, w, h)
-    rkt.#{draw-pict}(p, dc.handle, dx, dy)
+    let [view, p :~ pict.Pict, dx, dy] = render_to_size(content, w, h)
+    p.draw(dc, ~dx: dx, ~dy: dy)
 
 fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
   match content.value
@@ -63,10 +70,10 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
           let new_vs = vs
           let mode = state_mode(vs.s, vs.player_index) 
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      p_v: view.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    p_v in view.players,
+                                                    i in 0..):
               let new_p_vs = p_vs with (clicking = #false)
               let new_p_vs:
                 cond
@@ -85,8 +92,8 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
                     new_p_vs
               let new_p_vs:
                 if (mode == #'attacking || mode == #'defending) && vs.player_index == i
-                | for values(new_p_vs :~ PlayerViewState = new_p_vs) (c: p_v.cards,
-                                                                      j: 0..):
+                | for fold(new_p_vs :~ PlayerViewState = new_p_vs) (c in p_v.cards,
+                                                                    j in 0..):
                     if is_hit(c)
                     | new_p_vs with (selected_card_index = (if new_p_vs.selected_card_index == j
                                                             | #false
@@ -94,14 +101,14 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
                     | new_p_vs
                 | new_p_vs
               let new_p_vs:
-                for values(new_p_vs :~ PlayerViewState = new_p_vs) (b_v: p_v.buttons):
+                for fold(new_p_vs :~ PlayerViewState = new_p_vs) (b_v in p_v.buttons):
                   if b_v.clicking && is_hit(b_v.pict)
                   | new_p_vs with (clicking = b_v.clicking)
                   | new_p_vs
               new_vs with (players = new_vs.players.set(i, new_p_vs))
           let new_vs:
             if mode == #'buy
-            | for values(new_vs :~ ViewState = new_vs) ((c, n): vs.s.shop):
+            | for fold(new_vs :~ ViewState = new_vs) ((c, n) in vs.s.shop):
                 let cp = card_picts[c]
                 if is_hit(cp)
                 | new_vs with (selected_shop_card = (if new_vs.selected_shop_card == c
@@ -113,11 +120,11 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
       | #'left_up:
           let new_vs = vs
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    i in 0..):
               let (new_p_vs, answer):
-                for values(new_p_vs :~ PlayerViewState = p_vs, answer = #false) (b_v: view.players[i].buttons):
+                for fold(new_p_vs :~ PlayerViewState = p_vs, answer = #false) (b_v in view.players[i].buttons):
                   if b_v.clicking == p_vs.clicking && is_hit(b_v.pict)
                   | values(new_p_vs with (clicking = #false),
                            [b_v.action()])
@@ -132,11 +139,11 @@ fun on_mouse(ev :: gui.MouseEvent, area :: gui.CanvasContext):
       | #'motion:
           let new_vs = vs
           let new_vs:
-            for values(new_vs :~ ViewState = new_vs) (p: vs.s.players,
-                                                      p_vs: vs.players,
-                                                      i: 0..):
+            for fold(new_vs :~ ViewState = new_vs) (p in vs.s.players,
+                                                    p_vs in vs.players,
+                                                    i in 0..):
               let new_p_vs:
-                for values(new_p_vs :~ PlayerViewState = p_vs) (b_v: view.players[i].buttons):
+                for fold(new_p_vs :~ PlayerViewState = p_vs) (b_v in view.players[i].buttons):
                   cond
                   | !ev.is_dragging():
                       new_p_vs with (clicking = #false)
@@ -157,12 +164,11 @@ def canvas:
 block:
   gui.render(gui.Window(canvas,
                         ~size: [800, 600]))
-
-  rkt_base.thread(fun ():
-                    recur loop ():
-                      let map :~ Map = json.read()
-                      let s = map_to_state(map)
-                      rkt_gui.#{queue-callback}(fun ():
-                                                  content.value := ViewState(s, map[#'player]))
-                      loop())
+  thread:
+    recur loop ():
+      let map :~ Map = json.read()
+      let s = map_to_state(map)
+      rkt_gui.#{queue-callback}(fun ():
+                                  content.value := ViewState(s, map[#'player]))
+      loop()      
   #void

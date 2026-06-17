@@ -18,7 +18,7 @@ fun points_candidate_moves(s :: State, me :: Player, me_index :: Int) :~ List:
       // aim for a particular buy sequence to win by points
       let candidates = simple_candidate_moves(s, me, me_index)
       fun can_buy(target_card):
-        candidates.has_element(target_card)
+        target_card in candidates
       let target_card:
         match me.cards.length()
         | 1: "Worker"

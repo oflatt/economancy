@@ -183,5 +183,5 @@ def all_cards :~ List.of(Card):
   all_shop_cards ++ [stipend, pass]
 
 fun lookup_card(name :: String) :~ maybe(Card):
-  for any (c: all_cards):
+  for any (c in all_cards):
     c.name == name && c

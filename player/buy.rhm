@@ -23,7 +23,7 @@ fun add_buy(s :: State,
             card_name :: String,
             ~player_error: player_error = player_error) :~ State:
   let c:
-    for any (c: all_cards):
+    for any (c in all_cards):
       (c.name == card_name) && c
   if !c || (c != pass && !s.shop.has_key(c))
   | player_error(s, "unrecognized card name")
@@ -50,15 +50,14 @@ fun end_buy(s :: State) :~ State:
   match s.phase
   | Buy([c :~ Card, ...]):
       let c_counts:
-        for values(c_counts_x :~ Map = {}) (c: [c, ...]):
-          let c_counts :~ Map = c_counts_x // workaround for Racket 8.11
+        for fold(c_counts :~ Map = {}) (c in [c, ...]):
           unless c | game_error("missing buy for a player")
           skip_when c == pass
           c_counts ++ { c: c_counts.get(c, 0) + 1 }
 
       let new_players:
-        for List (p: s.players,
-                  c: [c, ...]):
+        for List (p in s.players,
+                  c in [c, ...]):
           cond
           | c == pass:
               p with (buys = math.max(p.buys-1, 0))
@@ -71,7 +70,7 @@ fun end_buy(s :: State) :~ State:
                       coins = p.coins - c.cost)
  
       let new_shop:
-        for Map ((c, n): s.shop):
+        for Map ((c, n) in s.shop):
           values(c, math.max(n - c_counts.get(c, 0), 0))
 
       s with (shop = new_shop,
@@ -82,7 +81,7 @@ fun end_buy(s :: State) :~ State:
                                            | #false)))
 fun possible_buy_moves(s :: State, p :: Player) :~ List.of(String):
   let card_names:
-    for List ((c, n): s.shop):
+    for List ((c, n) in s.shop):
       keep_when c.cost <= p.coins
       c.name
   card_names.add("Pass")

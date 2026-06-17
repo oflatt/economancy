@@ -15,7 +15,7 @@ export:
   possible_defending_moves
 
 fun player_can_attack(p :: Player):
-  for any (c: p.cards):
+  for any (c in p.cards):
     c.card.num_attacks > c.uses
 
 fun start_attacking(s :: State,
@@ -28,7 +28,7 @@ fun new_attacking_state(attacker_index, players :~ List):
   Attacking(attacker_index,
             #false,
             players.map(fun (p :~ Player):
-                          if (for all (bc: p.cards):
+                          if (for all (bc in p.cards):
                                 !bc.card.defense_level || bc.card.num_defends <= bc.uses)
                           | 0
                           | #false))
@@ -108,11 +108,11 @@ fun advance_attacker(s :: State) :~ State:
       let attacker_card = s.players[attacker_index].cards[attacker_card_index].card
 
       let new_players:
-        for List (p: s.players,
-                  i: 0..):
+        for List (p in s.players,
+                  i in 0..):
           cond
           | i == attacker_index:
-              if (for any (j: 0..defender_card_indexes.length()):
+              if (for any (j in 0..defender_card_indexes.length()):
                     skip_when i == j
                     let dp = s.players[j]
                     skip_when dp.cards == []
@@ -142,13 +142,13 @@ fun advance_attacker(s :: State) :~ State:
               phase = new_attacking_state(attacker_index, new_players))
 
 fun possible_attacking_moves(s :: State, p :: Player) :~ List.of(NonnegInt):
-  [0] ++ (for List (bc: p.cards,
-                    i: 0..):
+  [0] ++ (for List (bc in p.cards,
+                    i in 0..):
             skip_when !bc.card.attack_level || bc.uses >= bc.card.num_attacks
             i)
 
 fun possible_defending_moves(s :: State, p :: Player) :~ List.of(NonnegInt):
-  for List (bc: p.cards,
-            i: 0..):
+  for List (bc in p.cards,
+            i in 0..):
     skip_when !bc.card.defense_level || bc.uses >= bc.card.num_defends
     i

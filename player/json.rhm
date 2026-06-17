@@ -1,27 +1,28 @@
 #lang rhombus/static
 
 import:
-  lib("json/main.rkt") as rkt_json
+  json
 
 export:
   write
   read
 
-fun write(v, out :: Port.Output = Port.Output.current()):
+// Convert between maps that use symbol keys and maps that using string keys
+
+fun write(v, ~out: out :: Port.Output = Port.Output.current()):
   fun convert(v):
     match v
-    | [v, ...]: PairList[convert(v), ...]
-    | { k: v, ... }: { k: convert(v), ... }
+    | [v, ...]: [convert(v), ...]
+    | { k: v, ... }: { to_string(k): convert(v), ... }
     | v: v
-  rkt_json.#{write-json}(convert(v), out)
+  json.write(convert(v), ~out: out)
   println("", ~out: out)
   out.flush()
 
-fun read(in :: Port.Input = Port.Input.current()):
-  let v = rkt_json.#{read-json}(in)
+fun read(~in: in :: Port.Input = Port.Input.current()):
+  let v = json.read(~in: in)
   recur convert(v = v):
     match v
-    | s :: ReadableString: to_string(s)
-    | PairList[v, ...]: [convert(v), ...]
-    | { k: v, ... }: { k: convert(v), ...}
+    | [v, ...]: [convert(v), ...]
+    | { k: v, ... }: { Symbol.from_string(k): convert(v), ...}
     | v: v
