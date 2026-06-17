@@ -46,8 +46,8 @@ fun defense_max_cost(s :: State, me :: Player, me_index :: Int):
             for all (d_bc: me.cards):
               skip_when !d_bc.card.defense_level                            
               skip_when d_bc.card.num_defends < 1                            
-              a_bc.card.attack_level > d_bc.card.defense_level
-                && a_bc.card.defense_level >= d_bc.card.attack_level)
+              a_bc.card.attack_level!! > d_bc.card.defense_level!!
+                && a_bc.card.defense_level!! >= d_bc.card.attack_level!!)
       | p.coins
       | 0
   )
