@@ -1,0 +1,83 @@
+#lang rhombus
+import:
+  rhombus/network
+  rhombus/thread open
+  rhombus/custodian open
+  "json.rhm"
+  "state.rhm" open
+  "game.rhm" open
+
+class Connection(index :: Int,
+                 i :: Port.Input,
+                 o :: Port.Output)
+
+def games = MutableMap{}
+
+fun handle_connection(i :: Port.Input,
+                      o :: Port.Output):
+  let id = json.read(~in: i)
+  let players = json.read(~in: i)
+  let player = json.read(~in: i)
+  when id is_a Nat
+    && players in [2, 3, 4]
+    && player in 0..players
+  | let game_key = [id, players]
+    let game :~ Channel:
+      games.get(game_key,
+                fun ():
+                  let game = run_game(game_key, players)
+                  games[game_key] := game
+                  game)
+    game.put(Connection(player, i, o))
+
+fun note_error(exn :: Exn):
+  log.error(exn.message)
+
+fun run_game(key, n):
+  log.error("RUN")
+  let ch = Channel()
+  thread:
+    let (end_s, players):
+      drive_game(
+        n,
+        ~simple: #false,
+        ~data: {},
+        fun (s :: State, player_index :: Nat, players :: Map.of(Nat, Connection)):
+          def map = state_to_map(s) ++ { #'player: player_index }
+          recur loop (players :~ Map = players):
+            log.error(@str{@key: @repr(players) @repr(player_index)})
+            match players.maybe[player_index]
+            | c :: Connection:
+                try:
+                  json.write(map, ~out: c.o)
+                  ~catch exn:
+                    note_error(exn)
+                let move:
+                  try:
+                    json.read(~in: c.i)
+                    ~catch exn:
+                      note_error(exn)
+                log.error(@str{key: @repr(move)})
+                match move
+                | [m, _, ...]:
+                    values(m, players)
+                | ~else:
+                    loop(players.remove(player_index))
+            | ~else:
+                let c :: Connection = ch.get()
+                loop(players ++ { c.index: c })
+      )
+    def end_map = state_to_map(end_s)
+    for ((_, c :: Connection) in players):
+      let map = end_map ++ { #'player: c.index }
+      json.write(map, ~out: c.o)
+    Custodian.current().shutdown_all()
+  ch
+
+def l = network.TCP.listen(~port: 5555, ~reuse: #true)
+
+recur loop():
+  parameterize { Custodian.current: Custodian() }:
+    let (i, o) = l.accept()
+    thread: handle_connection(i, o)
+  loop()
